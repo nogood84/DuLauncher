@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B0E13</color>
+    <color name="dock">#07090D</color>
+    <color name="card">#141922</color>
+    <color name="tile">#1A202B</color>
+    <color name="well">#10151D</color>
+    <color name="track">#232A38</color>
+    <color name="chip">#1C2433</color>
+    <color name="text">#E8ECF2</color>
+    <color name="muted">#9AA4B2</color>
+    <color name="faint">#5B6678</color>
+    <color name="accent">#4C9EFF</color>
+    <color name="amber">#F5A524</color>
+    <color name="danger">#FF6B5E</color>
+</resources>

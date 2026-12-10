@@ -1,0 +1,235 @@
+package com.overdrive.rails.bar;
+
+/**
+ * Names and codes of the system bar extension ({@link IRailsBar}), shared by core and the launcher.
+ *
+ * <p>How it fits together: core registers {@link IRailsBar} as rails extension {@link #EXTENSION}. While the bar is
+ * enabled core also holds the launcher's provider {@link #KEEPALIVE_AUTHORITY}, which starts the launcher process and
+ * keeps it at foreground priority: the bar must draw over every app. The launcher attaches with a {@link BarSpec};
+ * core adds its windows at the bottom of display 0 and hands their surfaces to the launcher; on the bar's first frame
+ * core hides BYD's bar and reserves the band, journaled, and restores it on every way out.
+ */
+public final class BarContract {
+    /**
+     * Contract version. Parcels only ever append fields; IRailsBar only ever appends calls. 2: launchCore. 3:
+     * renewSurface. 4: {@link BarState#screenOff}. 5: core runs {@link com.overdrive.rails.VehicleCommand#ROTATE_SCREEN}
+     * (the bar's Rotate screen key), so a launcher shows that key only with a core this new or newer, and says in
+     * {@link BarState#screenRotate} whether this head unit's screen turns. 6: core runs
+     * {@link com.overdrive.rails.VehicleCommand#SEAT_MEMORY_RECALL} and {@code SEAT_MEMORY_SAVE} (the bar's Seat memory
+     * key) and says in {@link BarState#seatMemory} whether this car has seat memory.
+     */
+    public static final int VERSION = 6;
+
+    /** The first {@link #VERSION} whose core runs {@link com.overdrive.rails.VehicleCommand#ROTATE_SCREEN}. */
+    public static final int VERSION_ROTATE_SCREEN = 5;
+
+    /** The first {@link #VERSION} whose core runs the seat-memory commands and fills {@link BarState#seatMemory}. */
+    public static final int VERSION_SEAT_MEMORY = 6;
+
+    /** {@link IRailsBar#launchCore}: the extra the main app's MainActivity reads its page from. */
+    public static final String EXTRA_CORE_PAGE = "navigate_to";
+    /** {@link IRailsBar#launchCore}: the main app's activity that takes {@link #EXTRA_CORE_PAGE}. */
+    public static final String CORE_MAIN_ACTIVITY = "com.overdrive.app.ui.MainActivity";
+
+    /** The rails extension name (RailsExtensions / RailsClient.addExtensionListener). */
+    public static final String EXTENSION = "bar";
+
+    /** The launcher, and the exported entry core starts it through for {@link IRailsBar#launchSelf}. */
+    public static final String LAUNCHER_PACKAGE = "com.overdrive.launcher";
+    public static final String LAUNCHER_ENTRY = "com.overdrive.launcher.LauncherIconAlias";
+    /**
+     * The launcher's keep-alive provider, readable only with android.permission.DUMP (the shell and the system). Core
+     * holds it as an external reference while the bar is enabled.
+     */
+    public static final String KEEPALIVE_AUTHORITY = "com.overdrive.launcher.bar";
+
+    /** {@link IRailsBar#launchSelf}: the intent action and extra core sends to the launcher's home activity. */
+    public static final String ACTION_OPEN = "com.overdrive.launcher.action.OPEN";
+    public static final String EXTRA_OPEN = "com.overdrive.launcher.extra.OPEN";
+
+    /**
+     * The launcher's home tells the main app when it comes to the front and leaves it (an explicit broadcast to
+     * {@link com.overdrive.rails.RailsContract#CORE_PACKAGE}, both ends holding the rails' signature permission), so the
+     * main app's floating status chip steps aside instead of covering the home's clock and cards. {@link #EXTRA_HOME_FRONT}
+     * is a boolean; {@link #EXTRA_HOME_ALIVE} a Messenger whose binder dies with the launcher's process, so a home that
+     * dies in front never leaves the chip hidden.
+     */
+    public static final String ACTION_HOME_FRONT = "com.overdrive.app.action.HOME_FRONT";
+    public static final String EXTRA_HOME_FRONT = "com.overdrive.app.extra.HOME_FRONT";
+    public static final String EXTRA_HOME_ALIVE = "com.overdrive.app.extra.HOME_ALIVE";
+    /** The main app asks again (its overlay service started while the home may be in front): sent to the launcher. */
+    public static final String ACTION_HOME_FRONT_QUERY = "com.overdrive.launcher.action.HOME_FRONT_QUERY";
+    /**
+     * {@link #ACTION_HOME_FRONT}: the home's look is dark (Glass at night), so the main app's floating windows over it
+     * take their night look too. An older home leaves it out: they keep the app's own theme.
+     */
+    public static final String EXTRA_HOME_NIGHT = "com.overdrive.app.extra.HOME_NIGHT";
+    /**
+     * {@link #ACTION_HOME_FRONT}: px at the bottom of the home's window its own bar takes (DiLink 4/5, where core's bar
+     * is not supported; 0 while core's bar lies below the window), so the main app's bottom-anchored windows sit above
+     * it.
+     */
+    public static final String EXTRA_HOME_BOTTOM = "com.overdrive.app.extra.HOME_BOTTOM";
+    /**
+     * {@link #ACTION_HOME_FRONT}: px at the top of the screen the home's status strip takes while it shows (0 when the
+     * layout has none), so the main app's top-anchored windows (a top toast, the remote voice pill) start below it.
+     */
+    public static final String EXTRA_HOME_TOP = "com.overdrive.app.extra.HOME_TOP";
+    /**
+     * {@link #ACTION_HOME_FRONT}: the home shows the main app's status chips in its own header
+     * ({@link #ACTION_HOME_STATUS}), so the main app's floating status pill stays off it. An older home leaves it out:
+     * the pill then shows over it as over any app.
+     */
+    public static final String EXTRA_HOME_SHOWS_STATUS = "com.overdrive.app.extra.HOME_SHOWS_STATUS";
+    /**
+     * The main app tells the home its status chips ({@link HomeStatus}): what its floating pill shows over other apps
+     * (recording, microphone, instant replay, trip), an explicit broadcast to {@link #LAUNCHER_PACKAGE}, both ends
+     * holding the rails' signature permission. Sent on every change while the home is in front and when it comes to
+     * the front; no chips clears them, and so does the main app's process dying ({@link HomeStatus#EXTRA_ALIVE}).
+     */
+    public static final String ACTION_HOME_STATUS = "com.overdrive.launcher.action.HOME_STATUS";
+    public static final String OPEN_HOME = "home";
+    public static final String OPEN_DRAWER = "drawer";
+    public static final String OPEN_BAR_EDITOR = "bar_editor";
+    public static final String OPEN_CLIMATE = "climate";
+
+    // ── Status of attach and calls ─────────────────────────────────────────────────────────────────────────────────
+    public static final int STATUS_OK = 0;
+    /** The caller is not signed like the main app. */
+    public static final int STATUS_REFUSED = 1;
+    public static final int STATUS_INVALID = 2;
+    /** This head unit cannot host the bar (see {@link BarState#platform}). */
+    public static final int STATUS_UNSUPPORTED = 3;
+    /** Core is stopping. */
+    public static final int STATUS_UNAVAILABLE = 4;
+    /** The callback is not the attached renderer. */
+    public static final int STATUS_NOT_ATTACHED = 5;
+
+    // ── Surfaces ───────────────────────────────────────────────────────────────────────────────────────────────────
+    /** The band at the bottom of display 0: the bar itself. */
+    public static final int SURFACE_BAR = 0;
+    /** Full screen above every app while expanded: the climate panel, menus. */
+    public static final int SURFACE_SHEET = 1;
+
+    // ── Keys ───────────────────────────────────────────────────────────────────────────────────────────────────────
+    public static final int KEY_BACK = 1;
+    public static final int KEY_HOME = 2;
+    public static final int KEY_RECENTS = 3;
+    /**
+     * The panel's backlight off while the head unit stays awake, as BYD's own bar does it; a touch or a key brings it
+     * back. Only where {@link BarState#screenOff} is {@link #SCREEN_OFF_BACKLIGHT}: never the head unit to sleep.
+     */
+    public static final int KEY_SCREEN_OFF = 4;
+
+    // ── Screen off ({@link BarState#screenOff}) ────────────────────────────────────────────────────────────────────
+    /** Core can't turn the panel off on this head unit (or is older than VERSION 4): the launcher dims its own screen. */
+    public static final int SCREEN_OFF_NONE = 0;
+    /**
+     * {@link #KEY_SCREEN_OFF} turns the backlight off through BYD's power manager. The car's input policy turns it on
+     * again at the next touch (which does nothing else) or key; core does too for a gear change, a call, another app in
+     * front, a blind-spot or camera view, ACC on, and after a while.
+     */
+    public static final int SCREEN_OFF_BACKLIGHT = 1;
+
+    // ── Rotate screen ({@link BarState#screenRotate}) ──────────────────────────────────────────────────────────────
+    /** The Rotate screen key can't turn the screen here: a core older than VERSION 5, or one that found it doesn't. */
+    public static final int SCREEN_ROTATE_NONE = 0;
+    /**
+     * {@link com.overdrive.rails.VehicleCommand#ROTATE_SCREEN} turns the screen the other way. Core goes back to this a
+     * day after it found the screen didn't, or with a new core version.
+     */
+    public static final int SCREEN_ROTATE_TOGGLE = 1;
+
+    // ── Seat memory ({@link BarState#seatMemory}) ──────────────────────────────────────────────────────────────────
+    /**
+     * No seat memory the launcher can reach: a core older than VERSION 6, or a car that says it has none (the Vehicle
+     * screen's seat-memory tiles are off there too).
+     */
+    public static final int SEAT_MEMORY_NONE = 0;
+    /**
+     * The driver's seat recalls and saves memory positions 1 and 2 through
+     * {@link com.overdrive.rails.VehicleCommand#SEAT_MEMORY_RECALL} and {@code SEAT_MEMORY_SAVE}: the car hasn't said
+     * it has none.
+     */
+    public static final int SEAT_MEMORY_DRIVER = 1;
+
+    // ── Auto-hide ──────────────────────────────────────────────────────────────────────────────────────────────────
+    public static final int AUTOHIDE_OFF = 0;
+    /** Slide away over full-screen and immersive apps; an edge swipe brings the bar back for a while. */
+    public static final int AUTOHIDE_FULLSCREEN = 1;
+
+    // ── Phases ─────────────────────────────────────────────────────────────────────────────────────────────────────
+    public static final int PHASE_OFF = 0;
+    /** Enabled; waiting for the launcher to attach. BYD's bar is shown. */
+    public static final int PHASE_WAITING = 1;
+    /** Our windows are up; waiting for the bar's first frame before BYD's bar goes. */
+    public static final int PHASE_STARTING = 2;
+    /** Our bar is the system bar. */
+    public static final int PHASE_UP = 3;
+    /** The launcher stopped answering: BYD's bar is back and ours is hidden until it answers again. */
+    public static final int PHASE_SUSPENDED = 4;
+    /** The bar could not be shown (see {@link BarState#reason}). BYD's bar is shown. */
+    public static final int PHASE_FAILED = 5;
+
+    // ── Platform ───────────────────────────────────────────────────────────────────────────────────────────────────
+    public static final int PLATFORM_OK = 0;
+    /** Android 11+ (DiLink 5): no policy_control or overscan to hide BYD's bar with. Not yet on this head unit. */
+    public static final int PLATFORM_UNSUPPORTED = 1;
+    /** The window manager refused core's bar window. */
+    public static final int PLATFORM_NO_WINDOW = 2;
+
+    // ── BYD's bar ──────────────────────────────────────────────────────────────────────────────────────────────────
+    public static final int BYD_UNKNOWN = 0;
+    /** SystemUI's navigation bar window (TYPE_NAVIGATION_BAR). */
+    public static final int BYD_NAVIGATION_BAR = 1;
+    /** Another window along the bottom edge; ours covers it, it is not hidden. */
+    public static final int BYD_OTHER = 2;
+    /** No bar along the bottom edge. */
+    public static final int BYD_NONE = 3;
+
+    public static final int BYD_SHOWN = 0;
+    public static final int BYD_HIDDEN = 1;
+    public static final int BYD_COVERED = 2;
+
+    // ── Launch results ─────────────────────────────────────────────────────────────────────────────────────────────
+    public static final int LAUNCH_OK = 0;
+    public static final int LAUNCH_NOT_FOUND = 1;
+    public static final int LAUNCH_FAILED = 2;
+    public static final int LAUNCH_REFUSED = 3;
+
+    // ── Detach reasons ─────────────────────────────────────────────────────────────────────────────────────────────
+    public static final int DETACHED_REPLACED = 1;
+    public static final int DETACHED_STOPPED = 2;
+
+    // ── Repair ─────────────────────────────────────────────────────────────────────────────────────────────────────
+    /** repair() flag: after the journal, also reset bar settings to factory defaults. */
+    public static final int REPAIR_FACTORY = 1;
+
+    public static final int REPAIR_NOTHING = 0;
+    public static final int REPAIR_FIXED = 1;
+    public static final int REPAIR_FAILED = 2;
+    public static final int REPAIR_UNSUPPORTED = 3;
+
+    /** BarRepair found and fixed bits. */
+    public static final int ITEM_POLICY_NAVIGATION = 1;
+    public static final int ITEM_POLICY_FULL = 1 << 1;
+    public static final int ITEM_OVERSCAN = 1 << 2;
+    public static final int ITEM_JOURNAL = 1 << 3;
+    /** Our own bar was up and came down for the repair. */
+    public static final int ITEM_OUR_BAR = 1 << 4;
+
+    private BarContract() {}
+
+    /** A short English name of a phase, for logs. */
+    public static String phaseName(int phase) {
+        switch (phase) {
+            case PHASE_OFF: return "off";
+            case PHASE_WAITING: return "waiting";
+            case PHASE_STARTING: return "starting";
+            case PHASE_UP: return "up";
+            case PHASE_SUSPENDED: return "suspended";
+            case PHASE_FAILED: return "failed";
+            default: return "phase-" + phase;
+        }
+    }
+}

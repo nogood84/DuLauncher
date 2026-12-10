@@ -1,0 +1,178 @@
+package com.overdrive.rails.bar;
+
+import android.os.Parcel;
+import android.os.Parcelable;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/** The bar and BYD's bar as core sees them. */
+public final class BarState implements Parcelable {
+    public int version = BarContract.VERSION;
+    /** {@link BarContract#PHASE_OFF} and so on. */
+    public int phase;
+    /** {@link BarContract#PLATFORM_OK} and so on. */
+    public int platform;
+    /** What BYD's bar is: {@link BarContract#BYD_NAVIGATION_BAR} and so on. */
+    public int bydBar;
+    /** {@link BarContract#BYD_SHOWN}, {@link BarContract#BYD_HIDDEN} or {@link BarContract#BYD_COVERED}. */
+    public int bydState;
+    /** The window or package BYD's bar belongs to, when found. */
+    @Nullable public String bydOwner;
+    /** BYD's bar's height in px when seen, else 0. */
+    public int bydHeightPx;
+    /**
+     * The band reserved at the bottom of display 0 now, in px; 0 when apps have the whole screen. Auto-hidden it is 0,
+     * but while the bar steps aside for BYD's own screen (the camera view, R), when BYD's bar is left as it is, it is
+     * the band still in force (older cores said 0 then too).
+     */
+    public int bandPx;
+    /** Slid away over a full-screen app. */
+    public boolean autoHidden;
+    /** Back over the full-screen app after an edge swipe. */
+    public boolean revealed;
+    /** The expanded surface is up. */
+    public boolean expanded;
+    /** The journal holds BYD's original settings: they are changed now, or being put back. */
+    public boolean journalHeld;
+    public int displayWidth;
+    public int displayHeight;
+    public int densityDpi;
+    /** Why the bar last came down or failed (English, for logs and the editor's detail line). */
+    @Nullable public String reason;
+    /** elapsedRealtime of the last phase change. */
+    public long sinceMs;
+    /** What {@link BarContract#KEY_SCREEN_OFF} does here: {@link BarContract#SCREEN_OFF_NONE} or SCREEN_OFF_BACKLIGHT. */
+    public int screenOff;
+    /**
+     * What the bar's Rotate screen key can do here: {@link BarContract#SCREEN_ROTATE_TOGGLE}, or
+     * {@link BarContract#SCREEN_ROTATE_NONE} (an older core, or core found this head unit's screen doesn't turn).
+     */
+    public int screenRotate;
+    /**
+     * Whether the bar's Seat memory key can recall and save this car's memory positions:
+     * {@link BarContract#SEAT_MEMORY_DRIVER}, or {@link BarContract#SEAT_MEMORY_NONE} (an older core, or a car that
+     * says it has no seat memory).
+     */
+    public int seatMemory;
+
+    public BarState() {}
+
+    @NonNull
+    public BarState copy() {
+        BarState s = new BarState();
+        s.copyFrom(this);
+        return s;
+    }
+
+    public void copyFrom(@NonNull BarState o) {
+        version = o.version;
+        phase = o.phase;
+        platform = o.platform;
+        bydBar = o.bydBar;
+        bydState = o.bydState;
+        bydOwner = o.bydOwner;
+        bydHeightPx = o.bydHeightPx;
+        bandPx = o.bandPx;
+        autoHidden = o.autoHidden;
+        revealed = o.revealed;
+        expanded = o.expanded;
+        journalHeld = o.journalHeld;
+        displayWidth = o.displayWidth;
+        displayHeight = o.displayHeight;
+        densityDpi = o.densityDpi;
+        reason = o.reason;
+        sinceMs = o.sinceMs;
+        screenOff = o.screenOff;
+        screenRotate = o.screenRotate;
+        seatMemory = o.seatMemory;
+    }
+
+    /** Our bar is the system bar now (BYD's bar hidden or covered). */
+    public boolean isUp() {
+        return phase == BarContract.PHASE_UP;
+    }
+
+    @Override
+    public void writeToParcel(@NonNull Parcel p, int flags) {
+        int start = BarParcels.begin(p);
+        p.writeInt(version);
+        p.writeInt(phase);
+        p.writeInt(platform);
+        p.writeInt(bydBar);
+        p.writeInt(bydState);
+        p.writeString(bydOwner);
+        p.writeInt(bydHeightPx);
+        p.writeInt(bandPx);
+        p.writeInt(autoHidden ? 1 : 0);
+        p.writeInt(revealed ? 1 : 0);
+        p.writeInt(expanded ? 1 : 0);
+        p.writeInt(journalHeld ? 1 : 0);
+        p.writeInt(displayWidth);
+        p.writeInt(displayHeight);
+        p.writeInt(densityDpi);
+        p.writeString(reason);
+        p.writeLong(sinceMs);
+        p.writeInt(screenOff);
+        p.writeInt(screenRotate);
+        p.writeInt(seatMemory);
+        BarParcels.end(p, start);
+    }
+
+    private void readFrom(Parcel p) {
+        int end = BarParcels.open(p);
+        version = BarParcels.readInt(p, end, 1);
+        phase = BarParcels.readInt(p, end, BarContract.PHASE_OFF);
+        platform = BarParcels.readInt(p, end, BarContract.PLATFORM_OK);
+        bydBar = BarParcels.readInt(p, end, BarContract.BYD_UNKNOWN);
+        bydState = BarParcels.readInt(p, end, BarContract.BYD_SHOWN);
+        bydOwner = BarParcels.readString(p, end);
+        bydHeightPx = BarParcels.readInt(p, end, 0);
+        bandPx = BarParcels.readInt(p, end, 0);
+        autoHidden = BarParcels.readBoolean(p, end, false);
+        revealed = BarParcels.readBoolean(p, end, false);
+        expanded = BarParcels.readBoolean(p, end, false);
+        journalHeld = BarParcels.readBoolean(p, end, false);
+        displayWidth = BarParcels.readInt(p, end, 0);
+        displayHeight = BarParcels.readInt(p, end, 0);
+        densityDpi = BarParcels.readInt(p, end, 0);
+        reason = BarParcels.readString(p, end);
+        sinceMs = BarParcels.readLong(p, end, 0L);
+        screenOff = BarParcels.readInt(p, end, BarContract.SCREEN_OFF_NONE);
+        screenRotate = BarParcels.readInt(p, end, BarContract.SCREEN_ROTATE_NONE);
+        seatMemory = BarParcels.readInt(p, end, BarContract.SEAT_MEMORY_NONE);
+        BarParcels.close(p, end);
+    }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    public static final Creator<BarState> CREATOR = new Creator<BarState>() {
+        @Override
+        public BarState createFromParcel(Parcel in) {
+            BarState s = new BarState();
+            s.readFrom(in);
+            return s;
+        }
+
+        @Override
+        public BarState[] newArray(int size) {
+            return new BarState[size];
+        }
+    };
+
+    @NonNull
+    @Override
+    public String toString() {
+        return "BarState{" + BarContract.phaseName(phase) + " platform=" + platform + " byd=" + bydBar + "/" + bydState
+                + (bydOwner != null ? " (" + bydOwner + " " + bydHeightPx + "px)" : "") + " band=" + bandPx
+                + (autoHidden ? " autoHidden" : "") + (revealed ? " revealed" : "") + (expanded ? " expanded" : "")
+                + (journalHeld ? " journal" : "") + " " + displayWidth + "x" + displayHeight + "@" + densityDpi
+                + (screenOff == BarContract.SCREEN_OFF_BACKLIGHT ? " screenOff=backlight" : "")
+                + (screenRotate == BarContract.SCREEN_ROTATE_TOGGLE ? " rotate" : "")
+                + (seatMemory == BarContract.SEAT_MEMORY_DRIVER ? " seatMemory" : "")
+                + (reason != null ? " reason=" + reason : "") + "}";
+    }
+}
