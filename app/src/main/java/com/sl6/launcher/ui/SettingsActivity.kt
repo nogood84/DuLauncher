@@ -179,7 +179,10 @@ class SettingsActivity : ScaledActivity() {
 
     private fun tokenInput(): View {
         val g = hbox(10)
-        val f = textInput(prefs.updateToken, true) { prefs.updateToken = it.trim() } as EditText
+        val f = textInput(prefs.updateToken, true) {
+            prefs.updateToken = it.trim()
+            tokenStatus?.text = if (it.isBlank()) "Chưa có token (không bắt buộc)." else "Đã có token (${it.trim().length} ký tự)."
+        } as EditText
         f.layoutParams = lp(dp(330), dp(52))
         f.isLongClickable = true
         tokenField = f
