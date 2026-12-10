@@ -76,7 +76,7 @@ class ClusterActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        build(intent.getBooleanExtra("full", false))
+        build(intent.getBooleanExtra("full", false), intent.getBooleanExtra("mock", false))
     }
 
     override fun onResume() {
@@ -95,7 +95,7 @@ class ClusterActivity : Activity() {
         link.release(); worker.quitSafely(); super.onDestroy()
     }
 
-    private fun build(full: Boolean) {
+    private fun build(full: Boolean, mock: Boolean = false) {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
 
         // Speed block
@@ -137,8 +137,9 @@ class ClusterActivity : Activity() {
         }
 
         if (!full) {
-            val strip = vbox(22).apply { setPadding(dp(36), dp(28), dp(36), dp(28)); setBackgroundColor(C.BG) }
-            strip.addView(clock, lp(WRAP, WRAP))
+            // Real Sealion 6 frame cuts the top corners diagonally: keep the clock centred, pad the sides.
+            val strip = vbox(22).apply { setPadding(dp(72), dp(28), dp(36), dp(44)); setBackgroundColor(C.BG) }
+            strip.addView(clock, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
             strip.addView(speedBlock, lp(MATCH, WRAP))
             strip.addView(energy, lp(MATCH, WRAP))
             strip.addView(View(this), lp(MATCH, 0, 1f))
@@ -147,18 +148,21 @@ class ClusterActivity : Activity() {
                 root.post { lpStrip.width = (root.width * STRIP_FRACTION).toInt(); strip.layoutParams = lpStrip }
             })
             // Right side stays black: the map app floats over it in freeform.
-            root.addView(text("Đang mở bản đồ…", 26, C.FAINT, gravity = Gravity.CENTER),
+            root.addView(text(if (mock) "Vùng bản đồ\n(trên xe: Google Maps / Vietmap nổi ở đây)" else "Đang mở bản đồ…", 26, C.FAINT, gravity = Gravity.CENTER).apply {
+                    if (mock) background = round(C.WELL, 0)
+                },
                 FrameLayout.LayoutParams(MATCH, MATCH).also { lpHint ->
                     root.post { lpHint.leftMargin = (root.width * STRIP_FRACTION).toInt(); }
                 })
         } else {
-            val row = hbox(0, Gravity.CENTER_VERTICAL).apply { setPadding(dp(56), dp(36), dp(56), dp(36)); setBackgroundColor(C.BG) }
+            val row = hbox(0, Gravity.CENTER_VERTICAL).apply { setPadding(dp(130), dp(36), dp(130), dp(36)); setBackgroundColor(C.BG) }
             val leftCol = vbox(20).apply { addView(clock); addView(energy, lp(MATCH, WRAP)) }
             row.addView(leftCol, lp(0, WRAP, 1f))
             row.addView(speedBlock, lp(0, WRAP, 1f))
             row.addView(navCard, lp(0, WRAP, 1.2f))
             root.addView(row, FrameLayout.LayoutParams(MATCH, MATCH))
         }
+        if (mock) root.addView(ClusterFrameMask(this), FrameLayout.LayoutParams(MATCH, MATCH))
         setContentView(root)
     }
 

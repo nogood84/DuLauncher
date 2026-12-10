@@ -28,14 +28,62 @@ object ClusterCast {
     @Volatile var displayId = -1; private set
     var listener: ((String) -> Unit)? = null
 
-    fun isActive(ctx: Context) = Prefs(ctx).castActive
+    /** Emulator / bench test: a secondary display stands in for the cluster (no AutoContainer). */
+    @Volatile var mockActive = false; private set
+
+    fun isActive(ctx: Context) = Prefs(ctx).castActive || mockActive
 
     private fun status(s: String) { Log.i(TAG, s); main.post { listener?.invoke(s) } }
 
     private fun sendInfo(ctx: Context, op: Int) =
         Adb.shell(ctx, "service call AutoContainer 2 i32 1000 i32 $op s16 ''")
 
-    fun toggle(ctx: Context) { if (isActive(ctx)) stop(ctx) else start(ctx) }
+    fun toggle(ctx: Context) { if (mockActive) stopMock(ctx) else if (isActive(ctx)) stop(ctx) else start(ctx) }
+
+    /** First non-default display wider than tall, e.g. an AVD second display or overlay display. */
+    fun mockDisplay(ctx: Context): android.view.Display? {
+        val dm = ctx.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
+        return dm.displays.firstOrNull { d ->
+            if (d.displayId == android.view.Display.DEFAULT_DISPLAY) return@firstOrNull false
+            val m = android.util.DisplayMetrics(); @Suppress("DEPRECATION") d.getRealMetrics(m)
+            m.widthPixels > m.heightPixels
+        }
+    }
+
+    private fun startMock(ctx: Context, d: android.view.Display) {
+        val prefs = Prefs(ctx)
+        val mode = prefs.clusterMode
+        val mapPkg = Launch.installedMapPackage(ctx, prefs.mapApp)
+        main.post {
+            try {
+                val opts = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(d.displayId).toBundle()
+                val flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                if (mode == Prefs.CL_MAP && mapPkg != null) {
+                    val i = ctx.packageManager.getLaunchIntentForPackage(mapPkg)
+                    if (i != null) ctx.startActivity(i.addFlags(flags), opts)
+                } else {
+                    val i = android.content.Intent(ctx, ClusterActivity::class.java)
+                        .putExtra("full", mode == Prefs.CL_INFO)
+                        .putExtra("mock", true)
+                        .addFlags(flags)
+                    ctx.startActivity(i, opts)
+                }
+                mockActive = true
+                displayId = d.displayId
+                status("Cluster giả lập (màn hình ${d.displayId}): ${Prefs.clusterModeLabel(mode)}")
+            } catch (t: Throwable) {
+                status("Không mở được cluster giả lập: ${t.message}")
+            }
+        }
+    }
+
+    fun stopMock(ctx: Context) {
+        main.post {
+            ClusterActivity.current?.finish()
+            mockActive = false; displayId = -1
+            status("Đã tắt cluster giả lập")
+        }
+    }
 
     fun start(ctx: Context) {
         if (busy) return
@@ -57,6 +105,10 @@ object ClusterCast {
 
     private fun doStart(ctx: Context) {
         val prefs = Prefs(ctx)
+        val mock = mockDisplay(ctx)
+        if (mock != null && (!Adb.portOpen() || !Adb.shell(ctx, "service check AutoContainer").out.contains("found"))) {
+            startMock(ctx, mock); return
+        }
         if (!Adb.portOpen()) { status("Chưa bật ADB không dây (cổng 5555) trên xe"); return }
         status("Đang kết nối ADB… chọn \"Luôn cho phép\" nếu xe hỏi")
         val probe = Adb.shell(ctx, "id")
