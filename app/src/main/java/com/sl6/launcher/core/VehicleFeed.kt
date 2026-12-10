@@ -11,6 +11,8 @@ class Extras {
     @Volatile var consumption: Double? = null   // kWh/100 km, the car's last 50 km
     @Volatile var purifierOn: Boolean? = null
     @Volatile var lightsOn: Boolean = false
+    /** "ECO", "NORMAL", "SPORT", "SNOW" or null. */
+    @Volatile var driveMode: String? = null
 }
 
 /** Module 1: one source of car data. Reads run on core's feed thread; commands on a binder thread. */

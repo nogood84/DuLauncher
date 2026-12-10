@@ -132,6 +132,17 @@ class BydFeed(private val ctx: Context) : VehicleFeed {
         x.odoKm = num(statistic, "getTotalMileageValue")?.toInt()?.takeIf { it > 0 }
         x.consumption = num(instrument, "getLast50KmPowerConsume")?.toDouble()?.takeIf { it > 0 && it < 100 }
         x.purifierOn = int(ac, "getAutoCleanAirState")?.let { it == 1 }
+        // Drive mode, DiLink 3 getter axis as OverDrive's BydDataCollector reads it: 2 = sport, 3 = normal,
+        // 4 or road surface 2 = snow, 1 = eco (on some cars 1 also means normal; unverified on Sealion 6).
+        val op = int(energy, "getOperationMode")
+        val surface = int(energy, "getRoadSurfaceMode")
+        x.driveMode = when {
+            surface == 2 || op == 4 -> "SNOW"
+            op == 2 -> "SPORT"
+            op == 3 -> "NORMAL"
+            op == 1 -> "ECO"
+            else -> null
+        }
     }
 
     override fun command(c: VehicleCommand): Boolean? = when (c.type) {

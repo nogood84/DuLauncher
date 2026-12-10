@@ -80,6 +80,7 @@ object Core {
         .put("consumption", extras.consumption ?: JSONObject.NULL)
         .put("purifierOn", extras.purifierOn ?: JSONObject.NULL)
         .put("lightsOn", extras.lightsOn)
+        .put("driveMode", extras.driveMode ?: JSONObject.NULL)
         .put("trip", (if (started) log.current() else null) ?: JSONObject.NULL)
         .put("trips", if (started) log.trips() else org.json.JSONArray())
         .put("charges", if (started) log.charges() else org.json.JSONArray())

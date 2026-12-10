@@ -140,7 +140,7 @@ class ClusterActivity : Activity() {
         navCard = nav
 
         val clock = TextClock(this).apply {
-            format24Hour = "HH:mm"; format12Hour = "HH:mm"
+            format24Hour = "dd/MM  HH:mm"; format12Hour = "dd/MM  HH:mm"
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dpf(30)); setTextColor(C.MUTED)
             typeface = Fonts.grotesk(context); includeFontPadding = false
         }

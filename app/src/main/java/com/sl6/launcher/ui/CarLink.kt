@@ -35,6 +35,7 @@ data class CarState(
     val driverTemp: Int? = null, val passTemp: Int? = null,
     val fan: Int? = null, val acOn: Boolean? = null, val auto: Boolean? = null,
     val charging: Boolean = false, val chargeKw: Float? = null,
+    val driveMode: String? = null,
 )
 
 /**
@@ -130,6 +131,7 @@ class CarLink(private val ctx: Context, private val onState: (CarState, VehicleS
             tyreKpa = (0..3).map { i(s.tyreKpa[it]) },
             tyreTempC = (0..3).map { i(s.tyreTempC[it]) },
             odoKm = optInt(x, "odoKm"),
+            driveMode = if (x.isNull("driveMode")) null else x.optString("driveMode").ifEmpty { null },
             consumption = optDouble(x, "consumption"),
             driverTemp = f(s.driverTempC), passTemp = f(s.passengerTempC),
             fan = i(s.fanLevel), acOn = b(s.climateOn), auto = b(s.climateAuto),

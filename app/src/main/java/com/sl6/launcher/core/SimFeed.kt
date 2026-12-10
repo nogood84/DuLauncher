@@ -40,6 +40,7 @@ class SimFeed : VehicleFeed {
         val now = SystemClock.elapsedRealtime()
         val dt = (now - lastMs) / 1000.0; lastMs = now
         val (ph, inPhase) = phase((now - t0) / 1000.0)
+        x.driveMode = listOf("NORMAL", "ECO", "SPORT")[(((now - t0) / 60_000L) % 3).toInt()]
         val u = VehicleSnapshot.UNKNOWN
         s.live = true; s.atMs = System.currentTimeMillis()
         s.modelId = "sealion6"; s.modelName = "BYD Sealion 6 (giả lập)"; s.phev = VehicleSnapshot.YES

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  DuLauncher cluster scene. The road, terrain, mountains and sky are drawn procedurally by the fragment
+  shader below (our own code, no image assets): perspective ground plane, layered ridges lit by a low sun,
+  aerial-perspective fog and a dusk sky. The car is the Seal U DM-i model (Ddiaz Design, CC BY-NC-SA 4.0)
+  shown with model-viewer (Apache-2.0).
+-->
+<style>
+html,body{margin:0;height:100%;background:#061224;overflow:hidden}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block}
+model-viewer{position:fixed;left:50%;bottom:4%;width:30%;height:58%;transform:translateX(-50%);
+  background-color:transparent;--poster-color:transparent}
+</style>
+<script src="model-viewer-umd.min.js"></script>
+</head><body>
+<canvas id="bg"></canvas>
+<model-viewer id="mv" src="sealion6.glb" alt="BYD Sealion 6" interaction-prompt="none" disable-zoom disable-pan
+  camera-orbit="180deg 76deg 112%" field-of-view="22deg" shadow-intensity="1.6" shadow-softness="0.6"
+  exposure="0.95" environment-image="neutral"></model-viewer>
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 uRes; uniform float uOff; uniform float uTime;
+float h1(float n){ return fract(sin(n)*43758.5453); }
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+float n1(float x){ float i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f); return mix(h1(i), h1(i+1.0), f); }
+float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+float fbm1(float x){ float a=0.5, s=0.0; for(int i=0;i<6;i++){ s+=a*n1(x); x*=2.03; a*=0.5; } return s; }
+float fbm2(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*n2(p); p*=2.07; a*=0.5; } return s; }
+// ridge: sharper peaks
+float ridge(float x){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ float v=1.0-abs(n1(x)*2.0-1.0); s+=a*v*v; x*=2.1; a*=0.5; } return s; }
+
+const vec3 SUN = vec3(-0.55, 0.06, -1.0);
+const vec3 HAZE = vec3(0.26, 0.50, 0.74);
+const vec3 ZEN  = vec3(0.02, 0.06, 0.16);
+
+vec3 sky(vec3 d){
+  float t = max(d.y, 0.0);
+  vec3 c = mix(HAZE, ZEN, pow(clamp(t*2.6, 0.0, 1.0), 0.55));
+  vec3 sd = normalize(SUN);
+  float s = max(dot(d, sd), 0.0);
+  c += vec3(0.95, 0.70, 0.50) * (0.45*pow(s, 64.0) + 0.10*pow(s, 6.0));
+  // thin high clouds
+  float cl = fbm2(vec2(d.x/(d.y+0.08)*1.2, 1.0/(d.y+0.08)*0.8));
+  c = mix(c, c*1.25 + vec3(0.04,0.05,0.07), smoothstep(0.55, 0.85, cl) * smoothstep(0.0, 0.15, d.y) * 0.35);
+  // stars
+  vec2 g = floor(gl_FragCoord.xy / 3.0);
+  float st = step(0.9975, h2(g)) * smoothstep(0.12, 0.45, d.y);
+  return c + st * 0.6;
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*uRes) / uRes.y;
+  float horizon = 0.09;                  // screen height of the horizon (uv units)
+  vec3 d = normalize(vec3(uv.x, uv.y - horizon, -1.55));
+  vec3 col;
+  float camH = 1.45;
+  if (d.y > 0.0) {
+    col = sky(d);
+    float a = d.x / -d.z;                // horizontal tangent
+    float ty = d.y / -d.z;               // vertical tangent
+    // three ridges, far to near: base height, amplitude, frequency, fog, seed
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float freq = 2.2 + fi*1.7;
+      float amp  = 0.085 + fi*0.03;
+      float seed = 13.0 + fi*7.3;
+      float x = a*freq + seed;
+      float m = amp * ridge(x) - 0.006 + fi*0.002;
+      if (ty < m) {
+        float e = 0.03;
+        float slope = (amp*ridge(x+e) - amp*ridge(x-e)) / (2.0*e);
+        float lit = clamp(0.55 - slope*0.9*sign(SUN.x), 0.2, 1.0);
+        vec3 rock = mix(vec3(0.10,0.17,0.26), vec3(0.24,0.33,0.45), lit);
+        float snow = smoothstep(0.72, 0.95, ty / max(m, 1e-3)) * (1.0 - fi*0.45);
+        rock = mix(rock, vec3(0.70,0.78,0.88)*(0.55+0.45*lit), snow);
+        rock *= 0.85 + 0.25*fbm2(vec2(a*18.0, ty*30.0));
+        float fog = mix(0.72, 0.28, fi/2.0) + 0.25*smoothstep(m*0.5, 0.0, ty);
+        col = mix(rock, HAZE*0.95, clamp(fog, 0.0, 0.92));
+      }
+    }
+  } else {
+    float t = camH / -d.y;
+    vec3 p = d * t;                      // camera at x=0, looking down -z
+    float z = -p.z, x = p.x;
+    float w = z + uOff;
+    // terrain beside the road
+    vec3 ground = mix(vec3(0.04,0.09,0.15), vec3(0.08,0.15,0.22), fbm2(vec2(x*0.15, w*0.08)));
+    ground *= 0.85 + 0.3*n2(vec2(x*2.0, w*1.5));
+    // a lake sheen to the left, like the reference
+    float lake = smoothstep(-9.0, -14.0, x);
+    ground = mix(ground, mix(vec3(0.10,0.20,0.32), HAZE*0.8, 0.5) + 0.12*pow(max(dot(normalize(vec3(d.x,-d.y,d.z)), normalize(SUN)),0.0), 20.0), lake);
+    float roadW = 5.6;
+    float onRoad = smoothstep(roadW + 0.15, roadW, abs(x));
+    vec3 asphalt = vec3(0.085,0.11,0.15) * (0.8 + 0.4*n2(vec2(x*8.0, w*8.0)));
+    // wet sheen toward the sun
+    asphalt += vec3(0.12,0.16,0.22) * pow(max(dot(normalize(vec3(d.x,-d.y,d.z)), normalize(SUN)), 0.0), 12.0) * 0.6;
+    col = mix(ground, asphalt, onRoad);
+    float aa = 0.02 + 0.004*t;
+    // lane lines either side of the car's lane (long dashes), solid road edges
+    float dash = step(fract(w / 14.0), 0.62);
+    float lane = smoothstep(0.09 + aa, 0.09, abs(abs(x) - 1.85)) * dash;
+    float edge = smoothstep(0.08 + aa, 0.08, abs(abs(x) - (roadW - 0.35)));
+    col = mix(col, vec3(0.82,0.88,0.95), max(lane, edge*0.8) * onRoad);
+    // fog with distance
+    float f = 1.0 - exp(-t*0.018);
+    col = mix(col, HAZE*0.92, clamp(f, 0.0, 1.0));
+  }
+  // vignette and a touch of contrast
+  col *= 1.0 - 0.38*dot(uv*vec2(0.55,1.0), uv*vec2(0.55,1.0))*2.0;
+  col = pow(col, vec3(0.95));
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+<script>
+var cv = document.getElementById('bg'), gl = cv.getContext('webgl', {antialias:false});
+var speed = 0, off = 0, last = 0, dirty = true;
+function sh(type, src){ var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.log(gl.getShaderInfoLog(s)); return s; }
+var pr = gl.createProgram();
+gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent));
+gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+var uRes = gl.getUniformLocation(pr, 'uRes'), uOff = gl.getUniformLocation(pr, 'uOff'), uTime = gl.getUniformLocation(pr, 'uTime');
+function size(){ var k = Math.min(window.devicePixelRatio || 1, 1); cv.width = innerWidth*k; cv.height = innerHeight*k;
+  gl.viewport(0, 0, cv.width, cv.height); dirty = true; }
+window.addEventListener('resize', size); size();
+function frame(ts){
+  var dt = last ? (ts - last)/1000 : 0; last = ts;
+  if (speed > 0.5) { off += speed/3.6*dt; dirty = true; }
+  if (dirty) { gl.uniform2f(uRes, cv.width, cv.height); gl.uniform1f(uOff, off); gl.uniform1f(uTime, ts/1000);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); dirty = false; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+var mv = document.getElementById('mv'), orig = {}, st = {color:'#8FA3B8', lights:false, brake:false};
+function lin(hex){var h=hex.replace('#','');return [0,2,4].map(function(i){return Math.pow(parseInt(h.substr(i,2),16)/255,2.2)}).concat([1]);}
+function apply(){
+  var m = mv.model; if(!m) return;
+  m.materials.forEach(function(mat){
+    var n = mat.name||'';
+    if(!(n in orig)) orig[n] = mat.emissiveFactor ? Array.from(mat.emissiveFactor) : [0,0,0];
+    if(n==='CarPaint') mat.pbrMetallicRoughness.setBaseColorFactor(lin(st.color));
+    if(n==='Tail_Light_Emis'||n==='TL_Map'||n==='red_glass') mat.setEmissiveFactor(st.brake?[1,0.02,0.02]:st.lights?[0.6,0.05,0.04]:orig[n]);
+    if(n==='HL_Map'||n==='inner_light_glass'||n==='Light_Glass') mat.setEmissiveFactor(st.lights?[1,1,1]:orig[n]);
+  });
+}
+mv.addEventListener('load', function(){ apply(); if(window.Native) Native.loaded(); });
+window.setCar = function(color, lights, brake){ st.color=color; st.lights=!!lights; st.brake=!!brake; apply(); };
+window.setSpeed = function(kmh){ speed = kmh || 0; };
+</script>
+</body></html>

@@ -72,6 +72,7 @@ class HomeActivity : ScaledActivity() {
     private var gTrip: GlassWidgetView? = null
     private var gPower: GlassWidgetView? = null
     private var energySlot: FrameLayout? = null
+    private var energyView: View? = null
     private var tripSlot: GlassBox? = null
     private var powerSlot: FrameLayout? = null
     private var gTyres: GlassWidgetView? = null
@@ -250,9 +251,11 @@ class HomeActivity : ScaledActivity() {
 
         // Energy
         val energy = LinearLayout(this)
-        val ev = energyBlock("EV · Pin", accent).also { evKm = it.km; evPct = it.pct; evBar = it.bar }
-        val fu = energyBlock("HEV · Xăng", C.AMBER).also { fuelKm = it.km; fuelPct = it.pct; fuelBar = it.bar }
-        energy.addView(ev.root, lp(0, WRAP, 1f)); energy.addView(View(this), lp(dp(16), 1)); energy.addView(fu.root, lp(0, WRAP, 1f))
+        val ev = energyBlock("Pin", accent).also { evKm = it.km; evPct = it.pct; evBar = it.bar }
+        val fu = energyBlock("Xăng", C.AMBER).also { fuelKm = it.km; fuelPct = it.pct; fuelBar = it.bar }
+        energy.addView(ev.root, lp(0, WRAP, 1f)); energy.addView(View(this), lp(dp(14), 1)); energy.addView(fu.root, lp(0, WRAP, 1f))
+        energy.background = round(C.TILE, 18); energy.setPadding(dp(14), dp(12), dp(14), dp(12))
+        energyView = energy
         // EV/HEV merged into OverDrive's glass battery widget (switches to the charging widget while charging).
         // Horizontal glass battery strip (swaps to the charging strip while charging).
         energySlot = FrameLayout(this)
@@ -305,8 +308,8 @@ class HomeActivity : ScaledActivity() {
         r.addView(text(label, 17, color, 600), lp(0, WRAP, 1f))
         val km = text("—", 17, weight = 600); r.addView(km)
         v.addView(r, lp(MATCH, WRAP))
-        val pct = text("—", 44, weight = 600, display = true)
-        v.addView(pct, lp(WRAP, WRAP).apply { topMargin = dp(6) })
+        val pct = text("—", 30, weight = 600, display = true)
+        v.addView(pct, lp(WRAP, WRAP).apply { topMargin = dp(2) })
         val track = FrameLayout(this).apply { background = round(C.TRACK, 5) }
         val bar = View(this).apply { background = round(color, 5); pivotX = 0f }
         track.addView(bar, flp(MATCH, MATCH, Gravity.START))
@@ -617,7 +620,8 @@ class HomeActivity : ScaledActivity() {
     private fun swapEnergy(charging: Boolean) {
         if (showingCharging == charging) return
         showingCharging = charging
-        val v = (if (charging) gCharging else gBattery) ?: return
+        // Battery and fuel side by side (own view); the glass charging strip while charging.
+        val v = (if (charging) gCharging else energyView) ?: return
         val slot = energySlot ?: return
         (v.parent as? android.view.ViewGroup)?.removeView(v)
         slot.removeAllViews(); slot.addView(v, flp(MATCH, MATCH, Gravity.CENTER))
