@@ -253,7 +253,7 @@ class HomeActivity : ScaledActivity() {
         val energy = LinearLayout(this)
         val ev = energyBlock("Pin", accent).also { evKm = it.km; evPct = it.pct; evBar = it.bar }
         val fu = energyBlock("Xăng", C.AMBER).also { fuelKm = it.km; fuelPct = it.pct; fuelBar = it.bar }
-        energy.addView(ev.root, lp(0, WRAP, 1f)); energy.addView(View(this), lp(dp(14), 1)); energy.addView(fu.root, lp(0, WRAP, 1f))
+        energy.addView(ev.root, lp(0, WRAP, 1f)); energy.addView(View(this), lp(dp(26), 1)); energy.addView(fu.root, lp(0, WRAP, 1f))
         energy.background = round(C.TILE, 18); energy.setPadding(dp(14), dp(12), dp(14), dp(12))
         energyView = energy
         // EV/HEV merged into OverDrive's glass battery widget (switches to the charging widget while charging).
@@ -306,7 +306,7 @@ class HomeActivity : ScaledActivity() {
         val v = vbox()
         val r = LinearLayout(this)
         r.addView(text(label, 17, color, 600), lp(0, WRAP, 1f))
-        val km = text("—", 17, weight = 600); r.addView(km)
+        val km = text("—", 15, C.MUTED, 600); r.addView(km)
         v.addView(r, lp(MATCH, WRAP))
         val pct = text("—", 30, weight = 600, display = true)
         v.addView(pct, lp(WRAP, WRAP).apply { topMargin = dp(2) })

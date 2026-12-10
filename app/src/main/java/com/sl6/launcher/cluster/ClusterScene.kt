@@ -125,6 +125,9 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
         root.addView(outside, at(root, 1330f, 60f, WRAP, WRAP))
 
         // ── tyres, left ──
+        // Glass panels keep the tyre and energy text readable over the scene.
+        root.addView(View(this).apply { background = round(Color.parseColor("#990A1A30"), 22) }, at(root, 110f, 236f, dp(480), dp(230)))
+        root.addView(View(this).apply { background = round(Color.parseColor("#990A1A30"), 18) }, at(root, 186f, 518f, dp(450), dp(92)))
         val car = ImageView(this).apply { setImageResource(R.drawable.car_top); alpha = 0.9f }
         root.addView(car, at(root, 300f, 250f, dp(96), dp(190)))
         val pos = listOf(130f to 262f, 420f to 262f, 130f to 372f, 420f to 372f)
