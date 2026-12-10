@@ -168,6 +168,7 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
         energy.addView(ev.root); energy.addView(fu.root)
         root.addView(energy, at(root, 200f, 530f, WRAP, WRAP))
 
+        root.addView(View(this).apply { background = round(Color.parseColor("#990A1A30"), 18) }, at(root, 1360f, 588f, dp(400), dp(64)))
         val right = hbox(36)
         kw = text("0 kW", 30, C.TEXT, 600, display = true)
         odo = text("ODO —", 26, C.TEXT, 600, display = true)
