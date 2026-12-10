@@ -55,6 +55,7 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
     private lateinit var socText: TextView
     private lateinit var socFill: View
     private lateinit var range: TextView
+    private lateinit var fuel: TextView
     private lateinit var kw: TextView
     private lateinit var odo: TextView
     lateinit var navDist: TextView; private set
@@ -134,8 +135,9 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
         navTexts.addView(navDist); navTexts.addView(navText)
         nav.addView(navTexts, lp(0, WRAP, 1f))
         map.addView(nav, FrameLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(14), dp(14), dp(14), 0) })
-        if (mock) map.addView(text("Bản đồ (trên xe: ứng dụng bản đồ nổi ở đây)", 15, C.FAINT, gravity = Gravity.CENTER),
-            FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM).apply { bottomMargin = dp(14) })
+        if (mock) map.addView(text("Trên xe: ứng dụng bản đồ hiện ở đây", 15, C.TEXT, gravity = Gravity.CENTER).apply {
+                background = round(Color.parseColor("#CC0A1529"), 12); setPadding(dp(12), dp(6), dp(12), dp(6))
+            }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(14) })
         root.addView(map, at(root, MAP.left, MAP.top, dp(MAP.width()), dp(MAP.height())))
 
         // ── bottom bar ──
@@ -150,6 +152,8 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
         batt.addView(socCol)
         range = text("— km", 34, C.TEXT, 600, display = true)
         batt.addView(range, lp(WRAP, WRAP).apply { leftMargin = dp(18) })
+        fuel = text("XĂNG —%", 22, Color.parseColor("#FFB547"), 700, display = true)
+        batt.addView(fuel, lp(WRAP, WRAP).apply { leftMargin = dp(24) })
         root.addView(batt, at(root, 210f, 590f, WRAP, WRAP))
 
         val right = hbox(36)
@@ -226,6 +230,7 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
         socText.text = s.evPct?.let { "$it%" } ?: "—%"
         socFill.scaleX = (s.evPct ?: 0) / 100f
         range.text = s.evKm?.let { "$it km" } ?: "— km"
+        fuel.text = "XĂNG " + (s.fuelPct?.let { "$it%" } ?: "—%") + (s.fuelKm?.let { " · $it km" } ?: "")
         kw.text = if (v.packPowerKw.isNaN()) "— kW" else "${v.packPowerKw.roundToInt()} kW"
         odo.text = s.odoKm?.let { "ODO  $it km" } ?: "ODO —"
         val sp = (s.speedKmh ?: 0).toFloat()
@@ -243,8 +248,8 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
         private var running = true
         private val sky = Paint()
         private val ground = Paint()
-        private val hill1 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1D4A78") }
-        private val hill2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#163A62") }
+        private val hill1 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#3A74AE") }
+        private val hill2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2C5F94") }
         private val road = Paint(Paint.ANTI_ALIAS_FLAG)
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#CCE6F2FF"); style = Paint.Style.FILL }
         private val p1 = Path(); private val p2 = Path(); private val pr = Path()
@@ -257,11 +262,11 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
             ground.shader = LinearGradient(0f, horizon, 0f, H, Color.parseColor("#14406A"), Color.parseColor("#06182C"), Shader.TileMode.CLAMP)
             road.shader = LinearGradient(0f, horizon, 0f, H, Color.parseColor("#1A4C7A"), Color.parseColor("#0C2440"), Shader.TileMode.CLAMP)
             p1.reset(); p1.moveTo(0f, horizon)
-            val ridge1 = floatArrayOf(0f, .02f, .06f, .045f, .11f, .07f, .16f, .03f, .22f, .055f, .3f, .015f, .38f, 0f)
+            val ridge1 = floatArrayOf(0f, .04f, .06f, .09f, .11f, .13f, .16f, .07f, .22f, .11f, .3f, .04f, .38f, 0f)
             var i = 0; while (i < ridge1.size) { p1.lineTo(W * ridge1[i], horizon - H * ridge1[i + 1]); i += 2 }
             p1.lineTo(W * .38f, horizon); p1.close()
             p2.reset(); p2.moveTo(W * .55f, horizon)
-            val ridge2 = floatArrayOf(.6f, .03f, .66f, .06f, .72f, .035f, .8f, .07f, .88f, .04f, .95f, .06f, 1f, .03f)
+            val ridge2 = floatArrayOf(.6f, .05f, .66f, .11f, .72f, .06f, .8f, .13f, .88f, .07f, .95f, .1f, 1f, .05f)
             i = 0; while (i < ridge2.size) { p2.lineTo(W * ridge2[i], horizon - H * ridge2[i + 1]); i += 2 }
             p2.lineTo(W, horizon); p2.close()
             val cx = W * 0.5f
