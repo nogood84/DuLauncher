@@ -5,6 +5,14 @@ import com.overdrive.app.overlay.glass.GlassChargingView
 import com.overdrive.app.overlay.glass.GlassPowerView
 import com.overdrive.app.overlay.glass.GlassTripView
 import com.overdrive.app.overlay.glass.GlassWidgetView
+import com.overdrive.glasskit.GlassSpan
+import com.overdrive.glasskit.card.CardBattery
+import com.overdrive.glasskit.card.CardCharge
+import com.overdrive.glasskit.card.CardKeys
+import com.overdrive.glasskit.card.CardTyres
+import com.overdrive.glasskit.card.NONE
+import com.overdrive.glasskit.card.NO
+import com.overdrive.glasskit.card.YES
 import com.overdrive.glasskit.GlassDataBoard
 import com.overdrive.glasskit.GlassHost
 import com.overdrive.glasskit.GlassNightSource
@@ -63,9 +71,10 @@ class HomeActivity : ScaledActivity() {
     private var gCharging: GlassWidgetView? = null
     private var gTrip: GlassWidgetView? = null
     private var gPower: GlassWidgetView? = null
-    private var energySlot: GlassBox? = null
+    private var energySlot: FrameLayout? = null
     private var tripSlot: GlassBox? = null
-    private var powerSlot: GlassBox? = null
+    private var powerSlot: FrameLayout? = null
+    private var gTyres: GlassWidgetView? = null
     private var showingCharging: Boolean? = null
     private var media: MediaHub? = null
 
@@ -158,10 +167,9 @@ class HomeActivity : ScaledActivity() {
         val content = vbox(20).apply { setPadding(dp(28), dp(20), dp(28), 0) }
         content.addView(header(), lp(MATCH, dp(52)))
         val main = hbox(20, Gravity.TOP)
-        main.addView(carCard(), lp(dp(480), MATCH))
+        main.addView(carCard(), lp(dp(384), MATCH))  // 1/5 of the 1920 dp canvas
         val right = vbox(20)
         right.addView(mapCard(), lp(MATCH, 0, 1f))
-        right.addView(mediaCard(), lp(MATCH, WRAP))
         main.addView(right, lp(0, MATCH, 1f))
         content.addView(main, lp(MATCH, 0, 1f))
         content.addView(View(this), lp(MATCH, 0))  // trailing gap before dock
@@ -207,10 +215,10 @@ class HomeActivity : ScaledActivity() {
     }
 
     private fun carCard(): View {
-        val card = vbox(14).apply { background = round(C.CARD, 28); setPadding(dp(28), dp(24), dp(28), dp(24)) }
+        val card = vbox(12).apply { background = round(C.CARD, 28); setPadding(dp(18), dp(18), dp(18), dp(18)) }
 
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        top.addView(text("BYD Sealion 6", 30, weight = 600, display = true), lp(0, WRAP, 1f))
+        top.addView(text("Sealion 6", 26, weight = 600, display = true), lp(0, WRAP, 1f))
         totalText = text("", 17, C.MUTED)
         gearText = text("", 18, accent, 600).apply { background = round(C.CHIP, 20); setPadding(dp(16), dp(8), dp(16), dp(8)) }
         top.addView(hbox(12).apply { addView(totalText); addView(gearText) })
@@ -228,7 +236,7 @@ class HomeActivity : ScaledActivity() {
             }
             setPadding(dp(10), dp(3), dp(10), dp(3)); contentDescription = "Biển số xe"
         }
-        well.addView(pressable(text("Lịch sử hành trình · sạc  ›", 14, accent, 600), C.CHIP, 14) {
+        well.addView(pressable(text("Lịch sử  ›", 14, accent, 600), C.CHIP, 14) {
             startActivity(Intent(this, TripsActivity::class.java))
         }.apply { setPadding(dp(12), dp(6), dp(12), dp(6)) },
             flp(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(12), dp(30)) })
@@ -246,8 +254,9 @@ class HomeActivity : ScaledActivity() {
         val fu = energyBlock("HEV · Xăng", C.AMBER).also { fuelKm = it.km; fuelPct = it.pct; fuelBar = it.bar }
         energy.addView(ev.root, lp(0, WRAP, 1f)); energy.addView(View(this), lp(dp(16), 1)); energy.addView(fu.root, lp(0, WRAP, 1f))
         // EV/HEV merged into OverDrive's glass battery widget (switches to the charging widget while charging).
-        energySlot = GlassBox(this)
-        card.addView(energySlot, lp(MATCH, dp(160)))
+        // Horizontal glass battery strip (swaps to the charging strip while charging).
+        energySlot = FrameLayout(this)
+        card.addView(energySlot, lp(MATCH, dp(104)))
 
         // Tyres
         val tyres = vbox(10)
@@ -264,8 +273,9 @@ class HomeActivity : ScaledActivity() {
         grid.addView(rightCol, lp(0, WRAP, 1f))
         tyres.addView(grid, lp(MATCH, WRAP))
         // Tyres merged into OverDrive's glass power widget: per-wheel pressure on a chassis, plus live kW.
-        powerSlot = GlassBox(this).apply { gPower?.let { set(it) } }
-        card.addView(powerSlot, lp(MATCH, dp(176)))
+        // Glass tyres card: top-down car, pressure and temperature at each wheel.
+        powerSlot = FrameLayout(this).apply { gTyres?.let { addView(it, flp(MATCH, MATCH, Gravity.CENTER)) } }
+        card.addView(powerSlot, lp(MATCH, dp(196)))
 
         // Stat tiles
         val tiles = LinearLayout(this)
@@ -277,7 +287,9 @@ class HomeActivity : ScaledActivity() {
             gTrip?.let { set(it) }
             setOnClickListener { startActivity(Intent(this@HomeActivity, TripsActivity::class.java)) }
         }
-        card.addView(tripSlot, lp(MATCH, dp(176)))
+        card.addView(tripSlot, lp(MATCH, dp(132)))
+        // Music player sits at the bottom of the left column.
+        card.addView(mediaCard(), lp(MATCH, WRAP))
         return card
     }
 
@@ -362,17 +374,17 @@ class HomeActivity : ScaledActivity() {
     }
 
     private fun mediaCard(): View {
-        val card = vbox(14).apply { background = round(C.CARD, 28); setPadding(dp(24), dp(20), dp(24), dp(20)) }
-        val row = hbox(16)
+        val card = vbox(10).apply { background = round(C.TILE, 22); setPadding(dp(16), dp(14), dp(16), dp(14)) }
+        val row = hbox(12)
         mediaArt = ImageView(this).apply {
             background = round(C.TRACK, 14); clipToOutline = true
             setImageResource(R.drawable.ic_music); imageTintList = ColorStateList.valueOf(C.FAINT)
             scaleType = ImageView.ScaleType.CENTER_INSIDE; setPadding(dp(20), dp(20), dp(20), dp(20))
         }
-        row.addView(mediaArt, lp(dp(72), dp(72)))
+        row.addView(mediaArt, lp(dp(60), dp(60)))
         val info = vbox(2)
         mediaSource = text("BLUETOOTH", 13, accent, 600)
-        mediaTitle = text("Không có bài đang phát", 20, weight = 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        mediaTitle = text("Không có bài đang phát", 18, weight = 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         mediaArtist = text("", 16, C.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         info.addView(mediaSource); info.addView(mediaTitle); info.addView(mediaArtist)
         info.setOnClickListener { if (media?.permitted == false) Launch.notificationAccess(this) else Launch.music(this, media?.currentPackage) }
@@ -382,8 +394,8 @@ class HomeActivity : ScaledActivity() {
         mediaPlay = icon(R.drawable.ic_play, 24, C.BG)
         ctrls.addView(pressable(mediaPlay, C.TEXT, 30) { media?.playPause() }.apply { contentDescription = "Phát hoặc tạm dừng" }, lp(dp(60), dp(60)))
         ctrls.addView(pressable(icon(R.drawable.ic_next, 26), Color.TRANSPARENT, 26) { media?.next() }.apply { contentDescription = "Bài sau" }, lp(dp(52), dp(52)))
-        row.addView(ctrls)
         card.addView(row, lp(MATCH, WRAP))
+        card.addView(ctrls.apply { gravity = Gravity.CENTER }, lp(MATCH, WRAP))
         mediaBarTrack = FrameLayout(this).apply { background = round(C.TRACK, 3) }
         mediaBar = View(this).apply { background = round(C.TEXT, 3); pivotX = 0f; scaleX = 0f }
         mediaBarTrack.addView(mediaBar, flp(MATCH, MATCH, Gravity.START))
@@ -597,8 +609,8 @@ class HomeActivity : ScaledActivity() {
         glass?.release()
         val host = GlassHost(this, board, night = GlassNightSource.fixed(true))
         glass = host
-        gBattery = host.create("battery"); gCharging = host.create("charging")
-        gTrip = host.create("trip"); gPower = host.create("power")
+        gBattery = host.create("battery", GlassSpan(4, 1)); gCharging = host.create("charging", GlassSpan(4, 1))
+        gTrip = host.create("trip"); gTyres = host.create("tyres", GlassSpan(3, 2))
         showingCharging = null
     }
 
@@ -606,7 +618,9 @@ class HomeActivity : ScaledActivity() {
         if (showingCharging == charging) return
         showingCharging = charging
         val v = (if (charging) gCharging else gBattery) ?: return
-        energySlot?.set(v)
+        val slot = energySlot ?: return
+        (v.parent as? android.view.ViewGroup)?.removeView(v)
+        slot.removeAllViews(); slot.addView(v, flp(MATCH, MATCH, Gravity.CENTER))
     }
 
     private fun feedGlass(s: VehicleSnapshot, x: JSONObject) {
@@ -642,6 +656,24 @@ class HomeActivity : ScaledActivity() {
             soc = (soc ?: 0) / 100f, fl = bar(0), fr = bar(1), rl = bar(2), rr = bar(3),
             loBar = s.tyreLowKpa.takeIf { it != VehicleSnapshot.UNKNOWN }?.let { it / 100f } ?: 2.2f,
             hiBar = s.tyreHighKpa.takeIf { it != VehicleSnapshot.UNKNOWN }?.let { it / 100f } ?: 3.1f)
+        fun ni(v: Int) = if (v == VehicleSnapshot.UNKNOWN) NONE else v
+        board.setCard(CardKeys.BATTERY, CardBattery(
+            socPct = soc ?: NONE, rangeKm = ni(s.rangeKm), phev = true,
+            fuelPct = if (s.fuelPct.isNaN()) NONE else s.fuelPct.toInt(), fuelRangeKm = ni(s.fuelRangeKm),
+            elecRangeKm = ni(s.elecRangeKm), charging = charging,
+            plugged = charging))
+        board.setCard(CardKeys.CHARGE, CardCharge(
+            active = charging, plugged = charging,
+            dc = when (s.chargeDc) { VehicleSnapshot.YES -> YES; VehicleSnapshot.NO -> NO; else -> NONE },
+            socPct = soc ?: NONE, targetPct = ni(s.chargeTargetPct),
+            kwDeci = if (s.chargeKw.isNaN()) NONE else (s.chargeKw * 10).toInt(), minutesLeft = ni(s.chargeEtaMin)))
+        val unit = when (prefs.tyreUnit) { "bar" -> CardTyres.UNIT_BAR; "psi" -> CardTyres.UNIT_PSI; else -> CardTyres.UNIT_KPA }
+        board.setCard(CardKeys.TYRES, CardTyres(
+            IntArray(4) { ni(s.tyreKpa[it]) }, IntArray(4) { ni(s.tyreTempC[it]) },
+            IntArray(4) { when (s.tyreState[it]) {
+                VehicleSnapshot.TYRE_CRITICAL -> CardTyres.ALERT
+                VehicleSnapshot.TYRE_LOW, VehicleSnapshot.TYRE_HIGH -> CardTyres.WARN
+                else -> CardTyres.OK } }, unit))
         board.driving = moving
         board.stale = !s.live
         board.publish()
