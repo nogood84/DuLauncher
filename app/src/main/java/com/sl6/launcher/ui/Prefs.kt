@@ -29,9 +29,9 @@ class Prefs(c: Context) {
     fun bump() { version = version + 1 }
 
     companion object {
-        /** Public, releases-only repo: updates need no token. */
-        const val DEFAULT_UPDATE_REPO = "nogood84/DuLauncher-releases"
-        const val OLD_PRIVATE_REPO = "nogood84/DuLauncher"
+        /** Public repo: its Releases are read without a token. */
+        const val DEFAULT_UPDATE_REPO = "nogood84/DuLauncher"
+        const val OLD_PRIVATE_REPO = "nogood84/DuLauncher-releases"  // 1.1.6 default, never created
         const val CL_LAYOUT = "layout"
         const val CL_MAP = "map"
         const val CL_INFO = "info"

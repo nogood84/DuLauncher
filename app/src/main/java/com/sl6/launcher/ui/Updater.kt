@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
 /**
  * Updates from the GitHub Releases that CI publishes (.github/workflows/release.yml). The release APK is named
  * DuLauncher-<versionName>-<versionCode>.apk; a release is newer when its versionCode is higher.
- * Releases come from a public releases-only repo, so no token is needed; a token is optional (private forks). Installs through local
+ * Releases come from the public DuLauncher repo, so no token is needed; a token is optional (private forks). Installs through local
  * ADB (pm install -r, no dialog) when the car's wireless ADB is on, otherwise through the system installer.
  */
 object Updater {

@@ -19,5 +19,4 @@ Mỗi lần đẩy mã lên `main`, GitHub Actions (`.github/workflows/release.y
 (secrets `SL6_KEYSTORE_B64`, `SL6_STORE_PASSWORD`, `SL6_KEY_ALIAS`, `SL6_KEY_PASSWORD`) và tạo GitHub Release
 `v1.1.<số lần chạy>` với file `DuLauncher-1.1.<n>-<versionCode>.apk`. versionCode = 100 + số lần chạy.
 
-App tự kiểm tra Release mới nhất (Cài đặt › Cập nhật). Repo riêng tư nên app cần một token chỉ đọc
-(fine-grained, chỉ repo này, quyền Contents: Read-only).
+App tự kiểm tra Release mới nhất của repo công khai này (Cài đặt › Cập nhật), không cần token.

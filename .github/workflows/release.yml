@@ -87,17 +87,7 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          RELEASES_REPO: nogood84/DuLauncher-releases
         run: |
           TAG="v1.1.${{ github.run_number }}"
-          TITLE="DuLauncher 1.1.${{ github.run_number }}"
           git log -1 --pretty=format:'%s%n%n%b' > notes.txt
-          # Private copy for history (source repo).
-          gh release create "$TAG" dist/*.apk --title "$TITLE" --notes-file notes.txt --target "${{ github.sha }}"
-          # Public releases-only repo that the in-app updater reads without a token.
-          if [ -n "$RELEASES_TOKEN" ]; then
-            GH_TOKEN="$RELEASES_TOKEN" gh release create "$TAG" dist/*.apk --repo "$RELEASES_REPO" --title "$TITLE" --notes-file notes.txt
-          else
-            echo "::warning::Chưa có secret RELEASES_TOKEN: chưa đăng lên $RELEASES_REPO (app sẽ không thấy bản mới)."
-          fi
+          gh release create "$TAG" dist/*.apk --title "DuLauncher 1.1.${{ github.run_number }}" --notes-file notes.txt --target "${{ github.sha }}"
