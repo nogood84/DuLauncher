@@ -50,7 +50,7 @@ class SettingsActivity : ScaledActivity() {
         note("Chỉ có tác dụng nếu DiLink hỗ trợ cửa sổ tự do (freeform). Nếu không, bản đồ mở toàn màn hình.")
 
         section("Cast lên cluster")
-        row("Nội dung trên cluster", choice(listOf(Prefs.CL_LAYOUT to "Bố cục riêng", Prefs.CL_MAP to "Chỉ bản đồ", Prefs.CL_INFO to "Chỉ thông tin"), prefs.clusterMode, accent) { prefs.clusterMode = it; changed() })
+        row("Nội dung trên cluster", choice(listOf(Prefs.CL_SCENE to "Toàn cảnh", Prefs.CL_LAYOUT to "Bố cục riêng", Prefs.CL_MAP to "Chỉ bản đồ", Prefs.CL_INFO to "Chỉ thông tin"), prefs.clusterMode, accent) { prefs.clusterMode = it; changed() })
         note("Bố cục riêng: dải trái hiện tốc độ, số, pin/xăng và hướng rẽ; bản đồ ở phần còn lại (cần bật freeform và khởi động lại xe một lần). Khi cast, đồng hồ gốc của BYD bị ẩn.")
         row("Kích thước màn hình cluster", choice(Prefs.CLUSTER_SIZES.map { it.first.toString() to it.second }, prefs.clusterSize.toString(), accent) { prefs.clusterSize = it.toInt(); changed() })
         note("Sealion 6 được đoán là 12,3\". Nếu hình bị méo, chọn 10,25\".")

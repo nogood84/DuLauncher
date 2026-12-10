@@ -64,6 +64,7 @@ object ClusterCast {
                 } else {
                     val i = android.content.Intent(ctx, ClusterActivity::class.java)
                         .putExtra("full", mode == Prefs.CL_INFO)
+                        .putExtra("mode", mode)
                         .putExtra("mock", true)
                         .addFlags(flags)
                     ctx.startActivity(i, opts)
@@ -139,19 +140,24 @@ object ClusterCast {
         val me = ctx.packageName
         if (mode != Prefs.CL_MAP || mapPkg == null) {
             val full = mode == Prefs.CL_INFO || mapPkg == null
-            startOn(ctx, "$me/.cluster.ClusterActivity --ez full $full", id)
+            startOn(ctx, "$me/.cluster.ClusterActivity --ez full $full --es mode $mode", id)
         }
         if (mode != Prefs.CL_INFO && mapPkg != null) {
             val comp = ctx.packageManager.getLaunchIntentForPackage(mapPkg)?.component?.flattenToShortString()
             if (comp != null) {
-                if (mode == Prefs.CL_LAYOUT) Thread.sleep(1200)
+                val split = mode == Prefs.CL_LAYOUT || mode == Prefs.CL_SCENE
+                if (split) Thread.sleep(1200)
                 startOn(ctx, comp, id)
                 prefs.castPkg = mapPkg
-                if (mode == Prefs.CL_LAYOUT) {
+                if (split) {
                     Thread.sleep(2000)
                     val (w, h) = size
-                    val left = (w * ClusterActivity.STRIP_FRACTION).toInt()
-                    val ok = placeFreeform(ctx, mapPkg, id, left, 0, w, h)
+                    val ok = if (mode == Prefs.CL_SCENE) {
+                        val k = h / ClusterScene.H
+                        val r = ClusterScene.MAP
+                        // The nav card stays visible above the map: start the map below it.
+                        placeFreeform(ctx, mapPkg, id, (r.left * k).toInt(), ((r.top + 110f) * k).toInt(), (r.right * k).toInt(), (r.bottom * k).toInt())
+                    } else placeFreeform(ctx, mapPkg, id, (w * ClusterActivity.STRIP_FRACTION).toInt(), 0, w, h)
                     if (!ok) status("Không chia được bố cục (cần bật freeform, xem hướng dẫn). Bản đồ đang toàn màn hình.")
                     else status("Đang cast: bố cục riêng")
                     return

@@ -8,7 +8,14 @@ model-viewer{width:100%;height:100%;background-color:transparent;--poster-color:
 <model-viewer id="mv" src="sealion6.glb" alt="Mô hình 3D BYD Sealion 6" camera-controls disable-zoom disable-pan
   interaction-prompt="none" camera-orbit="-38deg 78deg 105%" field-of-view="26deg" shadow-intensity="1" exposure="1.05"></model-viewer>
 <script>
-var mv = document.getElementById('mv'), orig = {}, st = {color:'#8FA3B8', lights:false};
+var mv = document.getElementById('mv'), orig = {}, st = {color:'#8FA3B8', lights:false, brake:false};
+// Cluster scene: seen from behind and above, fixed camera.
+if (location.search.indexOf('view=rear') >= 0) {
+  mv.removeAttribute('camera-controls');
+  mv.setAttribute('camera-orbit', '180deg 72deg 118%');
+  mv.setAttribute('field-of-view', '24deg');
+  mv.setAttribute('shadow-intensity', '1.4');
+}
 function lin(hex){var h=hex.replace('#','');return [0,2,4].map(function(i){return Math.pow(parseInt(h.substr(i,2),16)/255,2.2)}).concat([1]);}
 function apply(){
   var m = mv.model; if(!m) return;
@@ -16,11 +23,11 @@ function apply(){
     var n = mat.name||'';
     if(!(n in orig)) orig[n] = mat.emissiveFactor ? Array.from(mat.emissiveFactor) : [0,0,0];
     if(n==='CarPaint') mat.pbrMetallicRoughness.setBaseColorFactor(lin(st.color));
-    if(n==='Tail_Light_Emis'||n==='TL_Map'||n==='red_glass') mat.setEmissiveFactor(st.lights?[1,0.08,0.06]:orig[n]);
+    if(n==='Tail_Light_Emis'||n==='TL_Map'||n==='red_glass') mat.setEmissiveFactor(st.brake?[1,0.02,0.02]:st.lights?[0.6,0.05,0.04]:orig[n]);
     if(n==='HL_Map'||n==='inner_light_glass'||n==='Light_Glass') mat.setEmissiveFactor(st.lights?[1,1,1]:orig[n]);
   });
 }
 mv.addEventListener('load', function(){ apply(); if(window.Native) Native.loaded(); });
-window.setCar = function(color, lights){ st.color=color; st.lights=!!lights; apply(); };
+window.setCar = function(color, lights, brake){ st.color=color; st.lights=!!lights; st.brake=!!brake; apply(); };
 </script>
 </body></html>

@@ -40,6 +40,7 @@ class ClusterActivity : Activity() {
     }
 
     private lateinit var link: CarLink
+    private var scene: ClusterScene? = null
     private val ui = Handler(Looper.getMainLooper())
     private val worker = HandlerThread("cluster-car").apply { start() }
     private val bg = Handler(worker.looper)
@@ -71,12 +72,20 @@ class ClusterActivity : Activity() {
         current = this
         val prefs = Prefs(this)
         accent = prefs.accent
-        link = CarLink(this) { s, _, _ -> render(s) }
+        val sceneMode = intent.getStringExtra("mode") == Prefs.CL_SCENE
+        if (sceneMode) scene = ClusterScene(this, accent).also { it.carColor = prefs.carColor }
+        val unit = prefs.tyreUnit
+        link = CarLink(this) { s, v, _ -> scene?.render(s, v, unit) ?: render(s) }
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        build(intent.getBooleanExtra("full", false), intent.getBooleanExtra("mock", false))
+        val mock = intent.getBooleanExtra("mock", false)
+        val sc = scene
+        if (sc != null) {
+            setContentView(sc.build(mock))
+            navDist = sc.navDist; navText = sc.navText; navIcon = sc.navIcon
+        } else build(intent.getBooleanExtra("full", false), mock)
     }
 
     override fun onResume() {
@@ -92,7 +101,7 @@ class ClusterActivity : Activity() {
 
     override fun onDestroy() {
         if (current === this) current = null
-        link.release(); worker.quitSafely(); super.onDestroy()
+        scene?.release(); link.release(); worker.quitSafely(); super.onDestroy()
     }
 
     private fun build(full: Boolean, mock: Boolean = false) {

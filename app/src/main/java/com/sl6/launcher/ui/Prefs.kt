@@ -15,7 +15,7 @@ class Prefs(c: Context) {
     var hideSystemBars: Boolean get() = p.getBoolean("hideBars", true); set(v) = p.edit().putBoolean("hideBars", v).apply()
     var forceSim: Boolean get() = p.getBoolean("forceSim", false); set(v) = p.edit().putBoolean("forceSim", v).apply()
     var show3d: Boolean get() = p.getBoolean("show3d", true); set(v) = p.edit().putBoolean("show3d", v).apply()
-    var clusterMode: String get() = p.getString("clusterMode", CL_LAYOUT)!!; set(v) = p.edit().putString("clusterMode", v).apply()
+    var clusterMode: String get() = p.getString("clusterMode", CL_SCENE)!!; set(v) = p.edit().putString("clusterMode", v).apply()
     var clusterSize: Int get() = p.getInt("clusterSize", 30); set(v) = p.edit().putInt("clusterSize", v).apply()
     var castActive: Boolean get() = p.getBoolean("castActive", false); set(v) = p.edit().putBoolean("castActive", v).commit().let { }
     var castPkg: String get() = p.getString("castPkg", "")!!; set(v) = p.edit().putString("castPkg", v).commit().let { }
@@ -35,7 +35,8 @@ class Prefs(c: Context) {
         const val CL_LAYOUT = "layout"
         const val CL_MAP = "map"
         const val CL_INFO = "info"
-        fun clusterModeLabel(k: String) = when (k) { CL_MAP -> "Chỉ bản đồ"; CL_INFO -> "Chỉ thông tin"; else -> "Bố cục riêng" }
+        const val CL_SCENE = "scene"
+        fun clusterModeLabel(k: String) = when (k) { CL_MAP -> "Chỉ bản đồ"; CL_INFO -> "Chỉ thông tin"; CL_SCENE -> "Toàn cảnh"; else -> "Bố cục riêng" }
         /** AutoContainer size-profile opcodes (OverDrive): 29 = 8.8", 30 = 12.3", 31 = 10.25". */
         val CLUSTER_SIZES = listOf(30 to "12,3\"", 31 to "10,25\"", 29 to "8,8\"")
         const val MAP_GOOGLE = "google"
