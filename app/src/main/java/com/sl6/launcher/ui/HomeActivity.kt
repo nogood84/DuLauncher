@@ -238,10 +238,6 @@ class HomeActivity : ScaledActivity() {
             }
             setPadding(dp(10), dp(3), dp(10), dp(3)); contentDescription = "Biển số xe"
         }
-        well.addView(pressable(text("Lịch sử  ›", 14, accent, 600), C.CHIP, 14) {
-            startActivity(Intent(this, TripsActivity::class.java))
-        }.apply { setPadding(dp(12), dp(6), dp(12), dp(6)) },
-            flp(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(12), dp(30)) })
         well.addView(plateText, flp(WRAP, WRAP, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(12), dp(14), 0) })
         doorChip = warnChip("Cửa đang mở"); trunkChip = warnChip("Cốp đang mở")
         well.addView(hbox(8).apply { addView(doorChip); addView(trunkChip) },
@@ -257,10 +253,18 @@ class HomeActivity : ScaledActivity() {
         energy.addView(ev.root, lp(0, WRAP, 1f)); energy.addView(View(this), lp(dp(26), 1)); energy.addView(fu.root, lp(0, WRAP, 1f))
         energy.background = round(C.TILE, 18); energy.setPadding(dp(14), dp(12), dp(14), dp(12))
         energyView = energy
-        chargeChip = text("⚡ Đang sạc", 13, C.BG, 700).apply {
+        chargeChip = text("⚡", 13, C.BG, 700).apply {
+            maxLines = 1; isSingleLine = true
             background = round(accent, 8); setPadding(dp(8), dp(2), dp(8), dp(2)); visibility = View.GONE
         }
-        (ev.root as LinearLayout).addView(chargeChip, 1, lp(WRAP, WRAP).apply { topMargin = dp(4) })
+        // Next to the battery %, so both columns keep % and bar at the same height.
+        val evRoot = ev.root as LinearLayout
+        val pctRow = hbox(8, Gravity.CENTER_VERTICAL)
+        val pctIdx = evRoot.indexOfChild(ev.pct)
+        val pctLp = ev.pct.layoutParams
+        evRoot.removeView(ev.pct)
+        pctRow.addView(ev.pct); pctRow.addView(chargeChip)
+        evRoot.addView(pctRow, pctIdx, pctLp)
         // EV/HEV merged into OverDrive's glass battery widget (switches to the charging widget while charging).
         // Horizontal glass battery strip (swaps to the charging strip while charging).
         energySlot = FrameLayout(this)
@@ -558,7 +562,7 @@ class HomeActivity : ScaledActivity() {
         trunkChip.visibility = if (s.trunkOpen) View.VISIBLE else View.GONE
 
         evKm.text = s.evKm?.let { "$it km" } ?: "—"; evPct.text = pctText(s.evPct); evBar.scaleX = (s.evPct ?: 0) / 100f
-        chargeChip?.text = if (s.chargeKw != null && s.chargeKw > 0f) "⚡ Đang sạc · %.1f kW".format(s.chargeKw) else "⚡ Đang sạc"
+        chargeChip?.text = if (s.chargeKw != null && s.chargeKw > 0f) "⚡ %.1f kW".format(s.chargeKw) else "⚡ Sạc"
         fuelKm.text = s.fuelKm?.let { "$it km" } ?: "—"; fuelPct.text = pctText(s.fuelPct); fuelBar.scaleX = (s.fuelPct ?: 0) / 100f
 
         val unit = prefs.tyreUnit
