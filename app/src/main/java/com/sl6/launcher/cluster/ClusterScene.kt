@@ -152,9 +152,9 @@ class ClusterScene(private val a: Activity, private val accent: Int) {
         batt.addView(socCol)
         range = text("— km", 34, C.TEXT, 600, display = true)
         batt.addView(range, lp(WRAP, WRAP).apply { leftMargin = dp(18) })
-        root.addView(batt, at(root, 210f, 580f, WRAP, WRAP))
+        root.addView(batt, at(root, 210f, 545f, WRAP, WRAP))
         fuel = text("XĂNG —%", 20, Color.parseColor("#FFB547"), 700, display = true)
-        root.addView(fuel, at(root, 210f, 648f, WRAP, WRAP))
+        root.addView(fuel, at(root, 210f, 610f, WRAP, WRAP))
 
         val right = hbox(36)
         kw = text("0 kW", 30, C.TEXT, 600, display = true)
