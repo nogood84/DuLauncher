@@ -104,7 +104,7 @@ class ClusterActivity : Activity() {
             background = round(C.CHIP, 18); setPadding(dp(22), dp(8), dp(22), dp(8))
         }
         speed = text("0", 180, C.TEXT, 600, display = true, gravity = Gravity.CENTER)
-        speedBlock.addView(gear)
+        speedBlock.addView(gear, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
         speedBlock.addView(speed)
         speedBlock.addView(text("km/h", 30, C.MUTED, 500, gravity = Gravity.CENTER))
         warn = text("", 24, C.BG, 700, gravity = Gravity.CENTER).apply {
@@ -138,7 +138,7 @@ class ClusterActivity : Activity() {
 
         if (!full) {
             // Real Sealion 6 frame cuts the top corners diagonally: keep the clock centred, pad the sides.
-            val strip = vbox(22).apply { setPadding(dp(72), dp(28), dp(36), dp(44)); setBackgroundColor(C.BG) }
+            val strip = vbox(22).apply { setPadding(dp(96), dp(28), dp(36), dp(96)); setBackgroundColor(C.BG) }
             strip.addView(clock, lp(WRAP, WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL })
             strip.addView(speedBlock, lp(MATCH, WRAP))
             strip.addView(energy, lp(MATCH, WRAP))
