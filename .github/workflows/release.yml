@@ -50,8 +50,17 @@ jobs:
             echo "::error::Keystore giải mã chỉ có $SIZE byte, quá nhỏ. Có thể đã dán nhầm nội dung vào SL6_KEYSTORE_B64."
             exit 1
           fi
-          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$SL6_STORE_PASSWORD" -alias "$SL6_KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::Không mở được keystore bằng SL6_STORE_PASSWORD / alias SL6_KEY_ALIAS. Kiểm tra lại mật khẩu (không có dấu cách thừa) và alias = sl6."
+          # Bỏ khoảng trắng / xuống dòng thừa ở đầu và cuối mật khẩu, alias.
+          trim() { printf '%s' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr -d '\r\n'; }
+          SP=$(trim "$SL6_STORE_PASSWORD"); AL=$(trim "$SL6_KEY_ALIAS")
+          if [ -z "$SP" ]; then echo "::error::SL6_STORE_PASSWORD đang trống."; exit 1; fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$SP" >/dev/null 2>&1; then
+            echo "::error::SL6_STORE_PASSWORD sai: không mở được keystore (mật khẩu dài ${#SP} ký tự sau khi bỏ khoảng trắng). Dán lại nội dung storepass.txt."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$SP" -alias "$AL" >/dev/null 2>&1; then
+            ALIASES=$(keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$SP" 2>/dev/null | grep -i 'entry' | cut -d, -f1 | tr '\n' ' ')
+            echo "::error::Mật khẩu đúng nhưng alias SL6_KEY_ALIAS (dài ${#AL} ký tự) không có trong keystore. Alias có trong khoá: $ALIASES"
             exit 1
           fi
           rm -f "$RUNNER_TEMP/ks.b64"
@@ -64,6 +73,11 @@ jobs:
           SL6_KEY_ALIAS: ${{ secrets.SL6_KEY_ALIAS }}
           SL6_KEY_PASSWORD: ${{ secrets.SL6_KEY_PASSWORD }}
         run: |
+          trim() { printf '%s' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr -d '\r\n'; }
+          export SL6_STORE_PASSWORD="$(trim "$SL6_STORE_PASSWORD")"
+          export SL6_KEY_ALIAS="$(trim "$SL6_KEY_ALIAS")"
+          export SL6_KEY_PASSWORD="$(trim "$SL6_KEY_PASSWORD")"
+          [ -n "$SL6_KEY_PASSWORD" ] || export SL6_KEY_PASSWORD="$SL6_STORE_PASSWORD"
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           mkdir -p dist
