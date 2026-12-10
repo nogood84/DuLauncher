@@ -73,6 +73,7 @@ class HomeActivity : ScaledActivity() {
     private var gPower: GlassWidgetView? = null
     private var energySlot: FrameLayout? = null
     private var energyView: View? = null
+    private var chargeChip: TextView? = null
     private var tripSlot: GlassBox? = null
     private var powerSlot: FrameLayout? = null
     private var gTyres: GlassWidgetView? = null
@@ -256,10 +257,14 @@ class HomeActivity : ScaledActivity() {
         energy.addView(ev.root, lp(0, WRAP, 1f)); energy.addView(View(this), lp(dp(26), 1)); energy.addView(fu.root, lp(0, WRAP, 1f))
         energy.background = round(C.TILE, 18); energy.setPadding(dp(14), dp(12), dp(14), dp(12))
         energyView = energy
+        chargeChip = text("⚡ Đang sạc", 13, C.BG, 700).apply {
+            background = round(accent, 8); setPadding(dp(8), dp(2), dp(8), dp(2)); visibility = View.GONE
+        }
+        (ev.root as LinearLayout).addView(chargeChip, 1, lp(WRAP, WRAP).apply { topMargin = dp(4) })
         // EV/HEV merged into OverDrive's glass battery widget (switches to the charging widget while charging).
         // Horizontal glass battery strip (swaps to the charging strip while charging).
         energySlot = FrameLayout(this)
-        card.addView(energySlot, lp(MATCH, dp(104)))
+        card.addView(energySlot, lp(MATCH, dp(122)))
 
         // Tyres
         val tyres = vbox(10)
@@ -553,6 +558,7 @@ class HomeActivity : ScaledActivity() {
         trunkChip.visibility = if (s.trunkOpen) View.VISIBLE else View.GONE
 
         evKm.text = s.evKm?.let { "$it km" } ?: "—"; evPct.text = pctText(s.evPct); evBar.scaleX = (s.evPct ?: 0) / 100f
+        chargeChip?.text = if (s.chargeKw != null && s.chargeKw > 0f) "⚡ Đang sạc · %.1f kW".format(s.chargeKw) else "⚡ Đang sạc"
         fuelKm.text = s.fuelKm?.let { "$it km" } ?: "—"; fuelPct.text = pctText(s.fuelPct); fuelBar.scaleX = (s.fuelPct ?: 0) / 100f
 
         val unit = prefs.tyreUnit
@@ -621,7 +627,8 @@ class HomeActivity : ScaledActivity() {
         if (showingCharging == charging) return
         showingCharging = charging
         // Battery and fuel side by side (own view); the glass charging strip while charging.
-        val v = (if (charging) gCharging else energyView) ?: return
+        chargeChip?.visibility = if (charging) View.VISIBLE else View.GONE
+        val v = energyView ?: return
         val slot = energySlot ?: return
         (v.parent as? android.view.ViewGroup)?.removeView(v)
         slot.removeAllViews(); slot.addView(v, flp(MATCH, MATCH, Gravity.CENTER))
