@@ -22,6 +22,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 class SettingsActivity : ScaledActivity() {
+    companion object { private const val REQ_TOKEN_FILE = 41 }
     private lateinit var prefs: Prefs
     private lateinit var list: LinearLayout
 
@@ -75,7 +76,9 @@ class SettingsActivity : ScaledActivity() {
 
         section("Cập nhật")
         row("Repo GitHub", textInput(prefs.updateRepo, false) { prefs.updateRepo = it })
-        row("Token chỉ đọc (repo riêng tư)", textInput(prefs.updateToken, true) { prefs.updateToken = it })
+        row("Token chỉ đọc (repo riêng tư)", tokenInput())
+        tokenStatus?.let { list.addView(it, lp(MATCH, WRAP)) }
+        note("Dán token: bấm \"Dán\" (lấy từ clipboard) hoặc \"Tệp\" (chọn tệp .txt chứa token, ví dụ kéo tệp vào cửa sổ giả lập để nó vào thư mục Download).")
         note("Tạo token: github.com › Settings › Developer settings › Fine-grained tokens › chỉ chọn repo DuLauncher, quyền Contents: Read-only.")
         val status = text(Updater.available?.let { "Có bản mới ${it.versionName}." } ?: "Đang dùng ${BuildConfig.VERSION_NAME}.", 18, C.TEXT)
         row("Kiểm tra cập nhật", button("Kiểm tra") {
@@ -161,6 +164,50 @@ class SettingsActivity : ScaledActivity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) { f(s.toString()) }
         })
+    }
+
+    private var tokenField: EditText? = null
+    private var tokenStatus: TextView? = null
+
+    private fun setToken(raw: String?, from: String) {
+        val t = raw?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }.orEmpty()
+        if (t.isEmpty()) { tokenStatus?.text = "$from: không có nội dung."; return }
+        tokenField?.setText(t)
+        prefs.updateToken = t
+        tokenStatus?.text = "Đã lưu token ($from, ${t.length} ký tự)."
+    }
+
+    private fun tokenInput(): View {
+        val g = hbox(10)
+        val f = textInput(prefs.updateToken, true) { prefs.updateToken = it.trim() } as EditText
+        f.layoutParams = lp(dp(330), dp(52))
+        f.isLongClickable = true
+        tokenField = f
+        g.addView(f)
+        g.addView(button("Dán") {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = cm.primaryClip
+            val txt = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(this)?.toString() else null
+            if (txt.isNullOrBlank()) tokenStatus?.text = "Clipboard của máy đang trống. Trên giả lập, thử bấm Tệp."
+            else setToken(txt, "clipboard")
+        })
+        g.addView(button("Tệp") {
+            val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("text/*")
+            try { startActivityForResult(i, REQ_TOKEN_FILE) }
+            catch (e: Exception) { tokenStatus?.text = "Không mở được trình chọn tệp." }
+        })
+        tokenStatus = text(if (prefs.updateToken.isBlank()) "Chưa có token." else "Đã có token (${prefs.updateToken.length} ký tự).", 16, C.MUTED)
+        return g
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_TOKEN_FILE || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        val txt = try { contentResolver.openInputStream(uri)?.use { it.readBytes().take(4096).toByteArray().toString(Charsets.UTF_8) } } catch (e: Exception) { null }
+        setToken(txt, "tệp")
     }
 
     private fun plateInput(): View = EditText(this).apply {

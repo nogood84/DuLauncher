@@ -158,7 +158,7 @@ class HomeActivity : ScaledActivity() {
         val content = vbox(20).apply { setPadding(dp(28), dp(20), dp(28), 0) }
         content.addView(header(), lp(MATCH, dp(52)))
         val main = hbox(20, Gravity.TOP)
-        main.addView(carCard(), lp(dp(520), MATCH))
+        main.addView(carCard(), lp(dp(480), MATCH))
         val right = vbox(20)
         right.addView(mapCard(), lp(MATCH, 0, 1f))
         right.addView(mediaCard(), lp(MATCH, WRAP))
