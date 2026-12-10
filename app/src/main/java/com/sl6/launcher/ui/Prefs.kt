@@ -19,7 +19,7 @@ class Prefs(c: Context) {
     var clusterSize: Int get() = p.getInt("clusterSize", 30); set(v) = p.edit().putInt("clusterSize", v).apply()
     var castActive: Boolean get() = p.getBoolean("castActive", false); set(v) = p.edit().putBoolean("castActive", v).commit().let { }
     var castPkg: String get() = p.getString("castPkg", "")!!; set(v) = p.edit().putString("castPkg", v).commit().let { }
-    var updateRepo: String get() = p.getString("updRepo", DEFAULT_UPDATE_REPO)!!; set(v) = p.edit().putString("updRepo", v.trim()).apply()
+    var updateRepo: String get() = p.getString("updRepo", DEFAULT_UPDATE_REPO)!!.let { if (it == OLD_PRIVATE_REPO || it.isBlank()) DEFAULT_UPDATE_REPO else it }; set(v) = p.edit().putString("updRepo", v.trim()).apply()
     var updateToken: String get() = p.getString("updToken", "")!!; set(v) = p.edit().putString("updToken", v.trim()).apply()
     var lastUpdateCheck: Long get() = p.getLong("updLast", 0L); set(v) = p.edit().putLong("updLast", v).apply()
     var version: Int get() = p.getInt("ver", 0); set(v) = p.edit().putInt("ver", v).apply()
@@ -29,7 +29,9 @@ class Prefs(c: Context) {
     fun bump() { version = version + 1 }
 
     companion object {
-        const val DEFAULT_UPDATE_REPO = "nogood84/DuLauncher"
+        /** Public, releases-only repo: updates need no token. */
+        const val DEFAULT_UPDATE_REPO = "nogood84/DuLauncher-releases"
+        const val OLD_PRIVATE_REPO = "nogood84/DuLauncher"
         const val CL_LAYOUT = "layout"
         const val CL_MAP = "map"
         const val CL_INFO = "info"

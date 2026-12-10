@@ -76,10 +76,10 @@ class SettingsActivity : ScaledActivity() {
 
         section("Cập nhật")
         row("Repo GitHub", textInput(prefs.updateRepo, false) { prefs.updateRepo = it })
-        row("Token chỉ đọc (repo riêng tư)", tokenInput())
+        row("Token (không bắt buộc)", tokenInput())
         tokenStatus?.let { list.addView(it, lp(MATCH, WRAP)) }
         note("Dán token: bấm \"Dán\" (lấy từ clipboard) hoặc \"Tệp\" (chọn tệp .txt chứa token, ví dụ kéo tệp vào cửa sổ giả lập để nó vào thư mục Download).")
-        note("Tạo token: github.com › Settings › Developer settings › Fine-grained tokens › chỉ chọn repo DuLauncher, quyền Contents: Read-only.")
+        note("Bản cập nhật lấy từ repo công khai ${Prefs.DEFAULT_UPDATE_REPO}, không cần token. Chỉ nhập token nếu đổi sang repo riêng tư.")
         val status = text(Updater.available?.let { "Có bản mới ${it.versionName}." } ?: "Đang dùng ${BuildConfig.VERSION_NAME}.", 18, C.TEXT)
         row("Kiểm tra cập nhật", button("Kiểm tra") {
             status.text = "Đang kiểm tra…"

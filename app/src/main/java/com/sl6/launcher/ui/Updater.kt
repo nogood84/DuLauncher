@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
 /**
  * Updates from the GitHub Releases that CI publishes (.github/workflows/release.yml). The release APK is named
  * DuLauncher-<versionName>-<versionCode>.apk; a release is newer when its versionCode is higher.
- * The repository is private, so the app needs a read-only token (Settings › Cập nhật). Installs through local
+ * Releases come from a public releases-only repo, so no token is needed; a token is optional (private forks). Installs through local
  * ADB (pm install -r, no dialog) when the car's wireless ADB is on, otherwise through the system installer.
  */
 object Updater {
@@ -68,7 +68,7 @@ object Updater {
                         }
                     }
                     401, 403 -> Check.Failed("Token không hợp lệ hoặc thiếu quyền đọc (mã $code)")
-                    404 -> Check.Failed(if (prefs.updateToken.isBlank()) "Repo riêng tư: cần nhập token đọc" else "Không thấy repo hoặc chưa có bản phát hành")
+                    404 -> Check.Failed(if (prefs.updateToken.isBlank()) "Không thấy repo cập nhật hoặc chưa có bản phát hành" else "Không thấy repo hoặc chưa có bản phát hành")
                     else -> Check.Failed("GitHub trả lỗi $code")
                 }
             } catch (t: Throwable) { Check.Failed("Không kết nối được: ${t.message}") }
@@ -81,7 +81,6 @@ object Updater {
     /** Checks at most every 6 hours; [onNewer] runs on the main thread. */
     fun maybeAutoCheck(ctx: Context, onNewer: (Release) -> Unit) {
         val p = Prefs(ctx)
-        if (p.updateToken.isBlank() && p.updateRepo == Prefs.DEFAULT_UPDATE_REPO) return
         if (System.currentTimeMillis() - p.lastUpdateCheck < 6 * 3_600_000L) { available?.let(onNewer); return }
         check(ctx) { if (it is Check.Newer) onNewer(it.r) }
     }
